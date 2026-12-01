@@ -136,8 +136,6 @@ Notes:
 
 - With Travel Assist engaged, the car's own lane centering does most of the steering; openpilot steers alone
   when Travel Assist pauses, e.g. during lane changes (Travel Assist pauses for about 3–8 s when you signal).
-- When you steer, openpilot follows your steering and hands back over one second after you let go (not during
-  lane changes, where the nudge on the wheel starts the change).
 - No openpilot longitudinal control: the radar sits on the car-side bus, outside the camera harness, so its
   acceleration requests cannot be replaced without silencing the whole ADAS unit (which also removes
   emergency braking and Travel Assist).
