@@ -67,12 +67,48 @@ The comma device and harness are not sold for this car by comma.ai; check fit an
 | Branch | What it is |
 |---|---|
 | **`master`** (use this) | comma.ai openpilot with the Superb Mk4 port |
+| `town-test` (test) | `master` plus three changes for town driving: yields when you steer against it, steering delay by situation, no doubled hands-on frame. See below |
 | `sunnypilot` | Earlier port on a sunnypilot base; kept for reference, not developed further |
 
 The current code is the build confirmed on the car as the best working steering so far. Its parameters and
 the reasons behind them are in [`SUPERB_MK4_BEST_LATERAL.md`](SUPERB_MK4_BEST_LATERAL.md) (search for
 `BEST WORKING LATERAL MODEL`); [`SUPERB_MK4.md`](SUPERB_MK4.md) lists every change and how to update to newer
 comma.ai openpilot.
+
+### Test branch `town-test`
+
+Built from 17 `master` drives (122 minutes engaged, December 2026). Above 60 km/h steering needed 0.4
+corrections per 10 minutes; below 60 km/h it needed 25 to 120, two thirds of them to the left, to keep away from
+parked cars and side openings. The car followed the model's request without bias, so this is where the model and
+the car's Travel Assist choose to drive. The branch does not change that; it changes three things around it:
+
+1. **openpilot yields when you steer against it.** While your torque opposes the steering command, the command
+   follows what the car is doing, and openpilot takes back over one second after you let go. If you steer with it
+   (helping through a turn) it keeps steering. Lane changes are unchanged. Before, you had to hold 1.3-2.7 Nm for
+   up to 11 seconds while openpilot pulled the other way.
+2. **Steering delay by situation.** The model is told how long the car takes to respond. It was told 0.575 s
+   everywhere; measured, the car responds in 0.30 s when openpilot steers alone, 0.42-0.46 s below 60 km/h and
+   0.60 s above with Travel Assist active. The branch sends 0.30 s alone, 0.44 s in town with Travel Assist, and
+   keeps 0.50 s above 65 km/h. openpilot's own delay learner stays on but is not used on this car: it only takes
+   data above 80 km/h, where Travel Assist steers.
+3. **One hands-on frame instead of two.** openpilot sent its copy of the steering wheel's hands-on message
+   (`KLR_01`) on the car side bus next to the wheel's own. Whenever the two 60 ms clocks lined up they collided:
+   up to 175 bus errors and 126 bus-off events in 5 seconds, 5-44 bus-off events per minute over the drives. Only
+   the camera side copy is sent now.
+
+**How to use it**
+
+1. Settings > Software > switch branch to `town-test` (or install `installer.comma.ai/empatidf/town-test`). The
+   panda is reflashed on the first start, which takes a minute.
+2. Drive as usual, Travel Assist on. Nothing changes above 65 km/h.
+3. In town, when the car is too close to something, steer away as you do now: the wheel should give way after a
+   light push instead of fighting, and openpilot should take over again smoothly once you let go.
+4. Things to watch on the first drive: a hands-on-the-wheel request from the car that did not come before (the
+   one frame change), ACC switching off at a standstill, and how bends feel in town (the delay change).
+5. Go back any time by switching the branch to `master`.
+
+Not verified on the car yet. Share a drive (public, with bookmarks at anything odd) and the same measurements
+are repeated: corrections per 10 minutes, torque held, bus errors.
 
 ## What the port does
 

@@ -39,6 +39,19 @@ SMOOTH_SIGMA = 1.0
 
 VERSION = 1  # bump this to invalidate old parameter caches
 
+# Cars whose lateral delay depends on who is steering, so one learned value cannot fit: the delay sent to the model and
+# the controller comes from measurements instead. The learner keeps running and is logged, but is not used.
+# Skoda Superb Mk4 (17 routes, model request to yaw response): 0.30-0.32 s while openpilot steers alone, 0.42-0.46 s
+# below 60 km/h and 0.60 s above with the car's own Travel Assist steering along. The learner only takes points above
+# 80 km/h, where Travel Assist steers, and had settled at 0.37 s there; in town the model was told 0.575 s (default plus
+# 0.075 s) while the car answered in 0.30 s. Above 60 km/h the default of 0.5 s is kept, where driving needed 0.4
+# interventions per 10 minutes.
+#   (delay with openpilot steering alone, [speed breakpoints m/s], [delay with the stock lane centering active])
+MEASURED_LAG_SCHEDULE = {
+  "SKODA_SUPERB_MK4": (0.30, [12.5, 18.0], [0.44, 0.50]),
+}
+MEASURED_LAG_RATE = 0.2  # s of delay per second, limits steps when the regime changes
+
 
 def masked_symmetric_moving_average(x: np.ndarray, mask: np.ndarray, k: int, sigma: float) -> np.ndarray:
   assert k >= 1 and k % 2 == 1, "k must be positive and odd"
@@ -211,6 +224,11 @@ class LateralLagEstimator:
 
     self.calibrator = PoseCalibrator()
 
+    self.lag_schedule = MEASURED_LAG_SCHEDULE.get(CP.carFingerprint)
+    self.stock_assist_active = False
+    self.scheduled_lag = self.initial_lag
+    self.last_schedule_t: float | None = None
+
     self.reset(self.initial_lag, 0)
 
   def reset(self, initial_lag: float, valid_blocks: int):
@@ -234,7 +252,9 @@ class LateralLagEstimator:
     else:
       lateralDelay.status = log.LateralDelay.Status.unestimated
 
-    if lateralDelay.status == log.LateralDelay.Status.estimated:
+    if self.lag_schedule is not None:
+      lateralDelay.lateralDelay = self.update_scheduled_lag()
+    elif lateralDelay.status == log.LateralDelay.Status.estimated:
       lateralDelay.lateralDelay = min(MAX_LAG, max(MIN_LAG, valid_mean_lag))
     else:
       lateralDelay.lateralDelay = self.initial_lag
@@ -255,12 +275,22 @@ class LateralLagEstimator:
 
     return msg
 
+  def update_scheduled_lag(self) -> float:
+    alone_lag, speed_bp, assist_lag = self.lag_schedule
+    target = float(np.interp(self.v_ego, speed_bp, assist_lag)) if self.stock_assist_active else alone_lag
+    dt = 0. if self.last_schedule_t is None else max(self.t - self.last_schedule_t, 0.)
+    self.last_schedule_t = self.t
+    max_step = MEASURED_LAG_RATE * min(dt, 1.)
+    self.scheduled_lag += float(np.clip(target - self.scheduled_lag, -max_step, max_step))
+    return self.scheduled_lag
+
   def handle_log(self, t: float, which: str, msg: capnp._DynamicStructReader):
     if which == "carControl":
       self.lat_active = msg.latActive
     elif which == "carState":
       self.steering_pressed = msg.steeringPressed
       self.v_ego = msg.vEgo
+      self.stock_assist_active = msg.lateralStockAssistActive
     elif which == "controlsState":
       self.steering_saturated = getattr(msg.lateralControlState, msg.lateralControlState.which()).saturated
       self.desired_curvature = msg.desiredCurvature
