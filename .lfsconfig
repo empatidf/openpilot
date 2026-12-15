@@ -1,0 +1,7 @@
+[lfs]
+	# fork: installs coming from an older version check out with the stock git-lfs, which reads this file. It gets
+	# everything from the Git LFS mirror except the big Chestnut model, which is only in comma's bucket; lfs.py
+	# (comma's own client, which does not read this file) fetches that one, see launch_chffrplus.sh
+	url = https://huggingface.co/commaai/openpilot-lfs.git/info/lfs
+	fetchexclude = openpilot/selfdrive/modeld/models/big_driving_tinygrad.pkl
+	locksverify = false
