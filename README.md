@@ -91,9 +91,24 @@ Not included: the three `town-test` changes, which have not been driven yet.
 The branch is a single commit without history, so a device on any other branch of this fork (`master`,
 `town-test`, `chestnut`) can switch to it from Settings.
 
-What 1.0 itself changes for this car: a newer driving model, comma four UI changes, always-on sleep detection,
-AGNOS 20.8. The headline feature, Autospeed, needs openpilot longitudinal control and does not apply here; speed
-stays with the car's ACC. With a comma Chestnut connected the big model is used, otherwise the normal one.
+What 1.0 itself changes for this car, compared with `master`:
+
+- a newer driving model (four model updates since the `master` base; in 1.0 it is called Scarab). This is the
+  one change that alters how the car is steered: the path the model picks is new, the controller is not;
+- lane change: the wheel nudge that confirms it must begin after openpilot is engaged;
+- below 9 km/h the model's steering request is scaled down;
+- camera calibration: the first estimate after a reset is no longer saved, fewer recalibrations;
+- always-on sleep detection, a "Cruise Canceled" note when ACC was already on at start-up, comma four UI changes,
+  AGNOS 20.8.
+
+The headline feature, Autospeed, needs openpilot longitudinal control and does not apply here; speed stays with
+the car's ACC. The big Chestnut model is switched off in the 1.0 release (comma turned it back on in its
+development branch the day after), so on `v1` the normal model drives whether a Chestnut is connected or not.
+
+Checked against `master` with the recorded drives (13 routes, 78 minutes, 48 of them engaged): the 1.0 car code
+reads the car's CAN into the same carState, sample for sample, and sends the same 436,813 frames byte for byte;
+the 1.0 panda safety allows every steering frame sent while engaged; the panda firmware builds with this
+fork's safety code. All parameters in [`SUPERB_MK4_BEST_LATERAL.md`](SUPERB_MK4_BEST_LATERAL.md) are unchanged.
 
 **How to install**
 
@@ -101,9 +116,7 @@ stays with the car's ACC. With a comma Chestnut connected the big model is used,
    `installer.comma.ai/empatidf/v1` as Custom Software.
 2. Leave the device on Wi-Fi: it downloads openpilot and AGNOS 20.8 (the device's operating system), restarts,
    and builds on the first start. Allow 15-20 minutes in total.
-3. If a Chestnut is connected: its model (about 760 MB) downloads in the background after the first start and
-   is used from the following start. Until then the normal model drives.
-4. Go back with the branch switch to `master`; the device then returns to its previous AGNOS as well.
+3. Go back with the branch switch to `master`; the device then returns to its previous AGNOS as well.
 
 Not driven yet. Engaging, steering and the dash display should behave as on `master`; share a drive if anything
 differs.

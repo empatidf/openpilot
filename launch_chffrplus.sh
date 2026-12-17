@@ -82,19 +82,6 @@ function launch {
     agnos_init
   fi
 
-  # fork: after a switch from an older install the big Chestnut model can still be an LFS pointer (it is not on the
-  # mirror the stock git-lfs reads). Fetch it with comma's client in the background; it is used from the next start.
-  BIG_MODEL="$DIR/openpilot/selfdrive/modeld/models/big_driving_tinygrad.pkl"
-  if [ -f /AGNOS ] && [ -f "$BIG_MODEL" ] && [ "$(stat -c %s "$BIG_MODEL")" -lt 1024 ]; then
-    (
-      cd "$DIR"
-      for _ in $(seq 1 20); do
-        ./tools/lfs.sh pull > /tmp/lfs_pull.log 2>&1 && break
-        sleep 30
-      done
-    ) &
-  fi
-
   # write tmux scrollback to a file
   tmux capture-pane -pq -S-1000 > /tmp/launch_log
 
