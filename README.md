@@ -88,8 +88,14 @@ port needs, taken unchanged from `master`:
 
 Not included: the three `town-test` changes, which have not been driven yet.
 
-The branch is a single commit without history, so a device on any other branch of this fork (`master`,
-`town-test`, `chestnut`) can switch to it from Settings.
+One submodule differs from comma's 1.0: `rednose_repo` is one commit older (`e60428b`, the one `chestnut` uses).
+The next rednose commit only adds a generated type stub (`ekf_sym_pyx.pyi`) to the repository. A device that
+once built `chestnut` still has that generated file in its checkout, and the updater cannot check out a commit
+that tracks a file already lying there: the switch to `v1` ended in "failed to update". The build generates
+the stub either way, so nothing changes in how openpilot runs.
+
+The branch shares no history with the other branches, so a device on any of them (`master`, `town-test`,
+`chestnut`) can switch to it from Settings.
 
 What 1.0 itself changes for this car, compared with `master`:
 
