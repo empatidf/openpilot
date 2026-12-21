@@ -67,7 +67,7 @@ The comma device and harness are not sold for this car by comma.ai; check fit an
 | Branch | What it is |
 |---|---|
 | **`master`** (use this) | comma.ai openpilot with the Superb Mk4 port |
-| `v1` (test) | comma.ai **openpilot 1.0** (15 Dec 2026) with the same Superb Mk4 port as `master`. See below |
+| `v1` (test) | comma.ai **openpilot 1.0** (15 Dec 2026) with the Superb Mk4 port, the three `town-test` changes and the driving model of `master`. See below |
 | `sunnypilot` | Earlier port on a sunnypilot base; kept for reference, not developed further |
 
 The current code is the build confirmed on the car as the best working steering so far. Its parameters and
@@ -78,15 +78,42 @@ comma.ai openpilot.
 ### Test branch `v1`: openpilot 1.0
 
 comma.ai released openpilot 1.0 on 15 December 2026. `v1` is that release's source with everything this
-port needs, taken unchanged from `master`:
+port needs:
 
 - the opendbc fork (branch `v1-test` of [empatidf/opendbc](https://github.com/empatidf/opendbc/tree/v1-test)):
-  the Superb Mk4 car code exactly as on `master`, merged with the opendbc version openpilot 1.0 uses, and the
+  the Superb Mk4 car code of `town-test`, merged with the opendbc version openpilot 1.0 uses, and the
   stock-ACC safety mode ported to comma's rewritten panda safety code;
 - the curvature controller changes (integrator kept through overrides, held during lane changes, bled off
-  while the car's Travel Assist is active).
+  while the car's Travel Assist is active);
+- the three `town-test` changes: openpilot yields while you steer against it, the model is told the measured
+  steering delay (0.30 s alone, 0.44-0.50 s with Travel Assist), and the hands-on frame `KLR_01` is sent once;
+- the driving model of `master` instead of the 1.0 model (next section).
 
-Not included: the three `town-test` changes, which have not been driven yet.
+#### Driving model: the one from `master`
+
+The first version of this branch steered with the model that comes with 1.0 and was driven on 19 December
+(8 drives, 50 minutes engaged, 19 of them below 50 km/h). The driver's report: in town it weaves left and right
+with small hesitant steering movements, which `master` and `town-test` do not. Everything behind the model was
+the same on the three branches (controller, car code; the car carried out the request as before), so the
+difference is the model's steering request:
+
+- The `master` model gives a planned path, and the steering request is computed from that path. The 1.0 model
+  has a separate output that gives the request directly (`action`), and openpilot uses that.
+- In the 1.0 drives the `action` request swung further to both sides than the request computed from the same
+  model's planned path: 20% more at 30-50 km/h and 50% more at 20-30 km/h for swings lasting 2.5-7 seconds
+  (1.16 against 0.97 and 3.4 against 2.2 degrees of steering wheel; 118 and 18 seconds of data).
+- Below 30 km/h the wheel made 20 runs of left-right swings per 10 minutes with a typical swing of 4.1 degrees,
+  against 13.5 runs of 2.7 degrees on `master`. From 30 to 50 km/h the counts were equal (8 to 9 per 10 minutes),
+  and above 72 km/h the 1.0 model was the calmer one.
+
+The branch therefore builds the `master` model (`driving_supercombo_prev.onnx`). openpilot 1.0's model code runs
+either model unchanged; checked here by running it with both. What could not be checked without the device is
+the compile of the `master` model for the device's GPU with the newer compiler of 1.0. If that compile fails, the
+build takes the 1.0 model instead, so the device always starts; a drive log shows which model drove.
+
+The measured part of this is small (19 minutes of town driving on other roads than the `master` drives). The
+reason to switch is that the model is the only steering difference between a branch that weaved and two that did
+not.
 
 One submodule differs from comma's 1.0: `rednose_repo` is one commit older (`e60428b`, the one `chestnut` uses).
 The next rednose commit only adds a generated type stub (`ekf_sym_pyx.pyi`) to the repository. A device that
@@ -99,10 +126,9 @@ The branch shares no history with the other branches, so a device on any of them
 
 What 1.0 itself changes for this car, compared with `master`:
 
-- a newer driving model (four model updates since the `master` base; in 1.0 it is called Scarab). This is the
-  one change that alters how the car is steered: the path the model picks is new, the controller is not;
+- a newer driving model (four model updates since the `master` base; in 1.0 it is called Scarab). It is not
+  used on this branch, see above;
 - lane change: the wheel nudge that confirms it must begin after openpilot is engaged;
-- below 9 km/h the model's steering request is scaled down;
 - camera calibration: the first estimate after a reset is no longer saved, fewer recalibrations;
 - always-on sleep detection, a "Cruise Canceled" note when ACC was already on at start-up, comma four UI changes,
   AGNOS 20.8.
@@ -111,10 +137,11 @@ The headline feature, Autospeed, needs openpilot longitudinal control and does n
 the car's ACC. The big Chestnut model is switched off in the 1.0 release (comma turned it back on in its
 development branch the day after), so on `v1` the normal model drives whether a Chestnut is connected or not.
 
-Checked against `master` with the recorded drives (13 routes, 78 minutes, 48 of them engaged): the 1.0 car code
-reads the car's CAN into the same carState, sample for sample, and sends the same 436,813 frames byte for byte;
-the 1.0 panda safety allows every steering frame sent while engaged; the panda firmware builds with this
-fork's safety code. All parameters in [`SUPERB_MK4_BEST_LATERAL.md`](SUPERB_MK4_BEST_LATERAL.md) are unchanged.
+Checked against `master` with the recorded drives (13 routes, 78 minutes, 48 of them engaged), before the
+`town-test` changes were added: the 1.0 car code read the car's CAN into the same carState, sample for sample,
+and sent the same 436,813 frames byte for byte; the 1.0 panda safety allowed every steering frame sent while
+engaged; the panda firmware builds with this fork's safety code. The `town-test` changes are the same lines as
+on `town-test`, where they have been driven. All parameters in [`SUPERB_MK4_BEST_LATERAL.md`](SUPERB_MK4_BEST_LATERAL.md) are unchanged.
 
 **How to install**
 
@@ -124,8 +151,8 @@ fork's safety code. All parameters in [`SUPERB_MK4_BEST_LATERAL.md`](SUPERB_MK4_
    and builds on the first start. Allow 15-20 minutes in total.
 3. Go back with the branch switch to `master`; the device then returns to its previous AGNOS as well.
 
-Not driven yet. Engaging, steering and the dash display should behave as on `master`; share a drive if anything
-differs.
+This version (master model, `town-test` changes) has not been driven yet. Steering should feel like `town-test`;
+share a drive if it does not.
 
 ## What the port does
 
