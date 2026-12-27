@@ -73,7 +73,7 @@ The comma device and harness are not sold for this car by comma.ai; check fit an
 | Branch | What it is |
 |---|---|
 | **`master`** (use this) | comma.ai **openpilot 1.0** (15 Dec 2026) with the Superb Mk4 port. It steers with the driving model of the previous `master` (comma's model until 17 Nov 2026). See below |
-| `v1` (test) | Test branch for the next change. When it holds a test, the section "Test branch `v1`" below says which |
+| `v1` (test) | `master` with the driving model of the 1.0 release instead of the previous one. See "Test branch `v1`" below |
 | `sunnypilot` | Earlier port on a sunnypilot base; kept for reference, not developed further |
 
 The current code is the build confirmed on the car as the best working steering so far. Its parameters and
@@ -168,6 +168,24 @@ on `town-test`, where they have been driven. All parameters in [`SUPERB_MK4_BEST
 Driven so far: one drive on 27 December (13.6 minutes, 7.9 km, up to 89 km/h, 10 minutes of openpilot steering).
 The log confirms the device built the previous `master` model. No fault, no "CAN Bus Disconnected", the car bus
 error counter did not move, and the driver reported the steering as good. That is one short drive.
+
+### Test branch `v1`: the 1.0 driving model
+
+`v1` is `master` with one difference: it builds the driving model that comes with openpilot 1.0
+(`driving_supercombo.onnx`) instead of the previous one.
+
+Why test it again, after it weaved in town (section "Driving model" above): the 1.0 model gives the steering
+request directly, for the steering delay openpilot tells it. In all drives with that model (19-27 December,
+14.5 hours) it was told 0.50 s at every speed, while this car answers in 0.30 s when openpilot steers alone. A
+request made for a delay two thirds longer than the real one may explain the swings; that is a hypothesis, not a
+measurement. The measured delay (0.30 s alone, 0.44-0.50 s with Travel Assist) was added in the same commit
+that went back to the previous model, so the 1.0 model has never been driven with it. This branch does that.
+
+What it cannot change: with Travel Assist active the car's own lane centering does most of the steering (see
+Limitations), so the model shows mainly where openpilot steers alone: unmarked town roads, turns, lane changes.
+
+Not driven yet. Install with Settings > Software > switch branch to `v1`; go back with the branch switch to
+`master`. The first start after either switch compiles the model and takes a few minutes longer.
 
 ## What the port does
 

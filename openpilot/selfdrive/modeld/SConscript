@@ -57,11 +57,12 @@ def compile_model(onnx_path, pkl_path, fallback_onnx_path=None):
   )
 
 compile_model('models/dmonitoring_model.onnx', 'models/dmonitoring_model_tinygrad.pkl')
-# fork: this branch steers with the driving model of the master branch (comma's model until 17 Nov 2026), which gives the
-# steering request from its planned path. The model of the 1.0 release gives it from a separate action output, and that
-# request swung further to both sides than its own plan on the Skoda Superb Mk4 in town (see README, "Test branch v1").
-# modeld handles either model; the release model is built only if the other one fails to compile.
-compile_model('models/driving_supercombo_prev.onnx', 'models/driving_tinygrad.pkl', 'models/driving_supercombo.onnx')
+# fork, test branch v1: the driving model of the 1.0 release. It gives the steering request from a separate action
+# output, for the steering delay it is told. The drives in which it weaved in town (19-27 December) told it 0.50 s
+# while the Skoda Superb Mk4 answers in 0.30 s; lagd now sends the measured delay (see README, "Test branch v1").
+# master builds driving_supercombo_prev.onnx (comma's model until 17 Nov 2026, request from the planned path), and
+# that one is built here too if the release model fails to compile. modeld handles either model.
+compile_model('models/driving_supercombo.onnx', 'models/driving_tinygrad.pkl', 'models/driving_supercombo_prev.onnx')
 
 model_w, model_h = MEDMODEL_INPUT_SIZE
 for cam_w, cam_h in camera_configs:
