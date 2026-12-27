@@ -959,9 +959,10 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   },
 
   EventName.steerUnavailable: {
-    ET.IMMEDIATE_DISABLE: ImmediateDisableAlert("LKAS Fault: Restart the Car"),
-    ET.PERMANENT: NormalPermanentAlert("LKAS Fault: Restart the car to engage"),
-    ET.NO_ENTRY: NoEntryAlert("LKAS Fault: Restart the Car"),
+    # Superb Mk4: the rack keeps the fault until it has powered down; a 14 s ignition cycle did not clear it, 33 s did
+    ET.IMMEDIATE_DISABLE: ImmediateDisableAlert("LKAS Fault: Turn Car Off for 1 Minute"),
+    ET.PERMANENT: NormalPermanentAlert("LKAS Fault: Turn Car Off for 1 Minute"),
+    ET.NO_ENTRY: NoEntryAlert("LKAS Fault: Turn Car Off for 1 Minute"),
   },
 
   EventName.reverseGear: {

@@ -52,7 +52,9 @@ The comma device and harness are not sold for this car by comma.ai; check fit an
    steering-wheel icon in the cluster). openpilot engages together with ACC and disengages when ACC
    switches off; there is no steering without ACC.
 2. Keep Travel Assist engaged: without it the steering rack releases openpilot's request for a moment once
-   per second, and under load this can end in "LKAS Fault: Restart the Car" (a restart clears it).
+   per second, and under load this can end in "LKAS Fault". The rack keeps that fault, and the car's own ACC
+   and lane assist stay off with it, until the rack has powered down: turn the ignition off for a minute
+   (a 14 s ignition cycle did not clear it, 33 s did; restarting the comma device is not needed).
 3. Lane changes: signal and nudge the wheel; openpilot changes lane.
 4. Keep your hands on the wheel. Braking, gas or a firm steering input overrides openpilot.
 
@@ -87,7 +89,16 @@ port needs:
   while the car's Travel Assist is active);
 - the three `town-test` changes: openpilot yields while you steer against it, the model is told the measured
   steering delay (0.30 s alone, 0.44-0.50 s with Travel Assist), and the hands-on frame `KLR_01` is sent once;
-- the driving model of `master` instead of the 1.0 model (next section).
+- the driving model of `master` instead of the 1.0 model (next section);
+- a rack effort limit while Travel Assist is not active (27 December, from 45 drives / 14.5 h on this branch):
+  both "LKAS Fault"s in those drives started at one of the rack's once-per-second releases while the rack was
+  working hardest (top 3 % of 2981 releases, a turn at 8 and at 45 km/h). openpilot now lowers the steering
+  power while the rack reports an effort above that range, so in a tight turn without Travel Assist the wheel
+  gives way and you steer along (about 0.75-1.0 m/s² hands-off at 20-50 km/h). Two faults are a small sample:
+  the limit keeps the rack out of the range both happened in, it is not proof that none can happen;
+- `KLR_01` only towards the camera: the previous `v1` also sent a copy on the car bus next to the steering
+  wheel's own frame. The two collided, and three times in those drives the car bus went silent for 3.6 s
+  ("CAN Bus Disconnected"). With one copy the bus error counter stays at 0.
 
 #### Driving model: the one from `master`
 
