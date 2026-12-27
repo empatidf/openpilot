@@ -39,18 +39,29 @@ compiler = Dir('#tinygrad_repo/examples/openpilot').abspath
 # build on all cores
 taskset = 'taskset -c 0-7 ' if arch == 'comma_arm64' else ''
 
-def compile_model(onnx_path, pkl_path):
+def compile_cmd(onnx_path, target_pkl_path):
+  return (f'{tg_flags} {mac_brew_string} {taskset}python3 "{compiler}/compile_onnx.py" '
+          f'"{onnx_path}" "{target_pkl_path}" --out-of-band --benchmark-runs 1')
+
+def compile_model(onnx_path, pkl_path, fallback_onnx_path=None):
   onnx_path, target_pkl_path = File(onnx_path).abspath, File(pkl_path).abspath
-  cmd = (f'{tg_flags} {mac_brew_string} {taskset}python3 "{compiler}/compile_onnx.py" '
-         f'"{onnx_path}" "{target_pkl_path}" --out-of-band --benchmark-runs 1')
+  cmd, onnx_paths = compile_cmd(onnx_path, target_pkl_path), [onnx_path]
+  if fallback_onnx_path is not None:
+    # a model that does not compile here (or is still a Git LFS pointer) must not leave the device without a driving model
+    onnx_paths.append(File(fallback_onnx_path).abspath)
+    cmd = f'({cmd}) || ({compile_cmd(onnx_paths[-1], target_pkl_path)})'
   lenv.Command(
     target_pkl_path,
-    tinygrad_files + [onnx_path, Value(cmd)],
+    tinygrad_files + onnx_paths + [Value(cmd)],
     Action(cmd, "  [ONNX] $TARGET"),
   )
 
 compile_model('models/dmonitoring_model.onnx', 'models/dmonitoring_model_tinygrad.pkl')
-compile_model('models/driving_supercombo.onnx', 'models/driving_tinygrad.pkl')
+# fork: this branch steers with the driving model of the master branch (comma's model until 17 Nov 2026), which gives the
+# steering request from its planned path. The model of the 1.0 release gives it from a separate action output, and that
+# request swung further to both sides than its own plan on the Skoda Superb Mk4 in town (see README, "Test branch v1").
+# modeld handles either model; the release model is built only if the other one fails to compile.
+compile_model('models/driving_supercombo_prev.onnx', 'models/driving_tinygrad.pkl', 'models/driving_supercombo.onnx')
 
 model_w, model_h = MEDMODEL_INPUT_SIZE
 for cam_w, cam_h in camera_configs:
