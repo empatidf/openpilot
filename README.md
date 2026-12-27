@@ -82,7 +82,7 @@ comma.ai openpilot.
 comma.ai released openpilot 1.0 on 15 December 2026. `v1` is that release's source with everything this
 port needs:
 
-- the opendbc fork (branch `v1-test` of [empatidf/opendbc](https://github.com/empatidf/opendbc/tree/v1-test)):
+- the opendbc fork (branch `v1` of [empatidf/opendbc](https://github.com/empatidf/opendbc/tree/v1)):
   the Superb Mk4 car code of `town-test`, merged with the opendbc version openpilot 1.0 uses, and the
   stock-ACC safety mode ported to comma's rewritten panda safety code;
 - the curvature controller changes (integrator kept through overrides, held during lane changes, bled off
