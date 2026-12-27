@@ -1,6 +1,7 @@
 # openpilot for the Škoda Superb Mk4 (2024+, MQB Evo)
 
-This `master` branch is built on **[comma.ai openpilot](https://github.com/commaai/openpilot)** (0.11.3) and adds
+This `master` branch is built on **[comma.ai openpilot](https://github.com/commaai/openpilot)** (1.0, released
+15 December 2026) and adds
 steering support for the **Škoda Superb Mk4** (4th generation, 2024+, MQB Evo GEN2, chassis code `NZ`).
 openpilot steers; the car's own ACC keeps gas, brake and emergency braking.
 
@@ -62,14 +63,17 @@ The comma device and harness are not sold for this car by comma.ai; check fit an
 
 - The device updates by itself when the car is off and it has internet; Settings → Software checks by hand.
   A device installed from the old `op` branch: Settings → Software → target branch → `master`.
+- Until 27 December 2026 `master` was built on openpilot 0.11.3. A device on that version updates to the 1.0 base
+  by itself: it downloads openpilot and AGNOS 20.8 (the device's operating system), restarts, and builds on the
+  first start. Leave it on Wi-Fi and allow 15-20 minutes.
 - To return the car to stock, unplug the harness and plug the camera connector back in.
 
 ## Branches
 
 | Branch | What it is |
 |---|---|
-| **`master`** (use this) | comma.ai openpilot with the Superb Mk4 port |
-| `v1` (test) | comma.ai **openpilot 1.0** (15 Dec 2026) with the Superb Mk4 port, the three `town-test` changes and the driving model of `master`. See below |
+| **`master`** (use this) | comma.ai **openpilot 1.0** (15 Dec 2026) with the Superb Mk4 port. It steers with the driving model of the previous `master` (comma's model until 17 Nov 2026). See below |
+| `v1` (test) | Test branch for the next change. When it holds a test, the section "Test branch `v1`" below says which |
 | `sunnypilot` | Earlier port on a sunnypilot base; kept for reference, not developed further |
 
 The current code is the build confirmed on the car as the best working steering so far. Its parameters and
@@ -77,30 +81,31 @@ the reasons behind them are in [`SUPERB_MK4_BEST_LATERAL.md`](SUPERB_MK4_BEST_LA
 `BEST WORKING LATERAL MODEL`); [`SUPERB_MK4.md`](SUPERB_MK4.md) lists every change and how to update to newer
 comma.ai openpilot.
 
-### Test branch `v1`: openpilot 1.0
+### The openpilot 1.0 base
 
-comma.ai released openpilot 1.0 on 15 December 2026. `v1` is that release's source with everything this
-port needs:
+comma.ai released openpilot 1.0 on 15 December 2026. Since 27 December 2026 `master` is that release's source with
+everything this port needs; it was developed on the test branch `v1` (called "this branch" below). The previous
+`master` (openpilot 0.11.3) is commit `7d58f81` in the history.
 
-- the opendbc fork (branch `v1` of [empatidf/opendbc](https://github.com/empatidf/opendbc/tree/v1)):
+- the opendbc fork (branch `master` of [empatidf/opendbc](https://github.com/empatidf/opendbc)):
   the Superb Mk4 car code of `town-test`, merged with the opendbc version openpilot 1.0 uses, and the
   stock-ACC safety mode ported to comma's rewritten panda safety code;
 - the curvature controller changes (integrator kept through overrides, held during lane changes, bled off
   while the car's Travel Assist is active);
 - the three `town-test` changes: openpilot yields while you steer against it, the model is told the measured
   steering delay (0.30 s alone, 0.44-0.50 s with Travel Assist), and the hands-on frame `KLR_01` is sent once;
-- the driving model of `master` instead of the 1.0 model (next section);
+- the driving model of the previous `master` instead of the 1.0 model (next section);
 - a rack effort limit while Travel Assist is not active (27 December, from 45 drives / 14.5 h on this branch):
   both "LKAS Fault"s in those drives started at one of the rack's once-per-second releases while the rack was
   working hardest (top 3 % of 2981 releases, a turn at 8 and at 45 km/h). openpilot now lowers the steering
   power while the rack reports an effort above that range, so in a tight turn without Travel Assist the wheel
   gives way and you steer along (about 0.75-1.0 m/s² hands-off at 20-50 km/h). Two faults are a small sample:
   the limit keeps the rack out of the range both happened in, it is not proof that none can happen;
-- `KLR_01` only towards the camera: the previous `v1` also sent a copy on the car bus next to the steering
+- `KLR_01` only towards the camera: the first `v1` versions also sent a copy on the car bus next to the steering
   wheel's own frame. The two collided, and three times in those drives the car bus went silent for 3.6 s
   ("CAN Bus Disconnected"). With one copy the bus error counter stays at 0.
 
-#### Driving model: the one from `master`
+#### Driving model: the one from the previous `master`
 
 The first version of this branch steered with the model that comes with 1.0 and was driven on 19 December
 (8 drives, 50 minutes engaged, 19 of them below 50 km/h). The driver's report: in town it weaves left and right
@@ -117,7 +122,7 @@ difference is the model's steering request:
   against 13.5 runs of 2.7 degrees on `master`. From 30 to 50 km/h the counts were equal (8 to 9 per 10 minutes),
   and above 72 km/h the 1.0 model was the calmer one.
 
-The branch therefore builds the `master` model (`driving_supercombo_prev.onnx`). openpilot 1.0's model code runs
+The branch therefore builds the previous `master` model (`driving_supercombo_prev.onnx`). openpilot 1.0's model code runs
 either model unchanged; checked here by running it with both. What could not be checked without the device is
 the compile of the `master` model for the device's GPU with the newer compiler of 1.0. If that compile fails, the
 build takes the 1.0 model instead, so the device always starts; a drive log shows which model drove.
@@ -132,8 +137,7 @@ once built `chestnut` still has that generated file in its checkout, and the upd
 that tracks a file already lying there: the switch to `v1` ended in "failed to update". The build generates
 the stub either way, so nothing changes in how openpilot runs.
 
-The branch shares no history with the other branches, so a device on any of them (`master`, `town-test`,
-`chestnut`) can switch to it from Settings.
+A device on any branch of this fork (`town-test`, `chestnut`, `v1`) can switch to `master` from Settings.
 
 What 1.0 itself changes for this car, compared with `master`:
 
@@ -146,7 +150,7 @@ What 1.0 itself changes for this car, compared with `master`:
 
 The headline feature, Autospeed, needs openpilot longitudinal control and does not apply here; speed stays with
 the car's ACC. The big Chestnut model is switched off in the 1.0 release (comma turned it back on in its
-development branch the day after), so on `v1` the normal model drives whether a Chestnut is connected or not.
+development branch the day after), so here the normal model drives whether a Chestnut is connected or not.
 
 Checked against `master` with the recorded drives (13 routes, 78 minutes, 48 of them engaged), before the
 `town-test` changes were added: the 1.0 car code read the car's CAN into the same carState, sample for sample,
@@ -156,14 +160,14 @@ on `town-test`, where they have been driven. All parameters in [`SUPERB_MK4_BEST
 
 **How to install**
 
-1. Settings > Software > switch branch to `v1`, or Uninstall and enter
-   `installer.comma.ai/empatidf/v1` as Custom Software.
+1. Settings > Software > switch branch to `master`, or Uninstall and enter
+   `installer.comma.ai/empatidf/master` as Custom Software.
 2. Leave the device on Wi-Fi: it downloads openpilot and AGNOS 20.8 (the device's operating system), restarts,
    and builds on the first start. Allow 15-20 minutes in total.
-3. Go back with the branch switch to `master`; the device then returns to its previous AGNOS as well.
 
-This version (master model, `town-test` changes) has not been driven yet. Steering should feel like `town-test`;
-share a drive if it does not.
+Driven so far: one drive on 27 December (13.6 minutes, 7.9 km, up to 89 km/h, 10 minutes of openpilot steering).
+The log confirms the device built the previous `master` model. No fault, no "CAN Bus Disconnected", the car bus
+error counter did not move, and the driver reported the steering as good. That is one short drive.
 
 ## What the port does
 
@@ -180,10 +184,10 @@ share a drive if it does not.
 - **Keeps too close to the right lane line in town.** Cause not found yet.
 - **Short opposite-direction steering pulses in turns, at a regular rhythm.** Source not found yet; it is
   most likely the car itself (the rack's once-per-second release), but the logs have not confirmed it.
-- **Sensors drop out briefly and openpilot disengages.** The car's assistance sensors go away for a moment,
-  openpilot switches off, the sensors come back right after and openpilot can be engaged again. Not fixed;
-  it is linked to a timing clash of CAN messages (openpilot's copy of the steering wheel's hands-on message
-  `KLR_01` colliding with the car's own frame).
+- **Sensors drop out briefly and openpilot disengages ("CAN Bus Disconnected").** Cause found on 27 December:
+  openpilot's copy of the steering wheel's hands-on message `KLR_01` on the car bus collided with the wheel's own
+  frame until the car bus went silent for 3.6 s. The copy is now sent towards the camera only; in the first drive
+  with that change the bus error counter stayed where it was. More drives are needed to call it closed.
 - **Sensors missing after a short stop.** When the car is switched off for a short break and started again,
   the assistance sensors sometimes do not come up, and the car has to be switched off and on once more. Not
   fixed.
